@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏛️ 地产企业文化动态日报</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: "PingFang SC","Microsoft YaHei",sans-serif; background:#f5f6f8; color:#2c3e50; line-height:1.8; }
+  .header { background:linear-gradient(135deg,#1a4d2e 0%,#2d6a4f 100%); color:#fff; padding:34px 24px ; text-align:center; position:relative; }
+  .header h1 { font-size:28px; font-weight:700; letter-spacing:2px; }
+  .header .sub { font-size:16px; opacity:.85; margin-top:8px; }
+  .header .date { font-size:15px; opacity:.7; margin-top:6px; }
+  .back-btn { position:absolute; left:16px; top:50%; transform:translateY(-50%); background:rgba(255,255,255,.2); border:none; color:#fff; padding:10px 18px ; border-radius:20px; font-size:15px; cursor:pointer; display:none; }
+  .back-btn:hover { background:rgba(255,255,255,.35); }
+  .calendar-wrap { max-width:680px; margin:0 auto; padding:28px 20px;}
+  .calendar-title { text-align:center; font-size:20px; font-weight:700; color:#2d6a4f; margin-bottom:16px; }
+  .calendar { display:grid; grid-template-columns: repeat(7, 1fr); gap:10px; }
+  .calendar .day-label { text-align:center; font-size:14px; color:#999; font-weight:600; padding:10px 0;}
+  .calendar .day-cell { aspect-ratio:1; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; transition:all .2s; background:#fff; border:1px solid #e8e8e8; min-height:76px; }
+  .calendar .day-cell:hover { transform:scale(1.08); box-shadow:0 4px 12px rgba(0,0,0,.12); }
+  .calendar .day-cell.active { background:linear-gradient(135deg,#2d6a4f,#1a4d2e); color:#fff; border-color:transparent; box-shadow:0 4px 12px rgba(0,0,0,.15); }
+  .calendar .day-cell.active:hover { transform:scale(1.08); }
+  .calendar .day-cell.empty { background:transparent; border:none; cursor:default; }
+  .calendar .day-cell .day-num { font-size:20px; font-weight:700; }
+  .calendar .day-cell .day-tag { font-size:12px; margin-top:2px; opacity:.9; }
+  .legend { display:flex; justify-content:center; gap:20px; margin-top:16px; font-size:14px; color:#5d6d7e; }
+  .legend span { display:flex; align-items:center; gap:4px; }
+  .legend .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .legend .dot.has { background:linear-gradient(135deg,#2d6a4f,#1a4d2e); }
+  .legend .dot.none { background:#ddd; }
+  .detail-wrap { max-width:900px; margin:0 auto; padding:0px 20px 40px ; display:none; }
+  .detail-wrap.active { display:block; }
+  .day-section { background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  .day-header { background:#e8f5e9; padding:20px 24px ; border-left:4px solid #2d6a4f; }
+  .day-header h2 { font-size:20px; color:#1a4d2e; }
+  .day-header .tag { font-size:14px; color:#5d6d7e; margin-top:4px; }
+  .day-body { padding:24px;}
+  .section-title { font-size:18px; font-weight:700; color:#2d6a4f; margin:20px 0 12px; padding-bottom:6px; border-bottom:2px solid #e8f5e9; }
+  .section-title:first-child { margin-top:0; }
+  .news-card { background:#fafafa; border-radius:14px; padding:20px ; margin-bottom:14px; border-left:4px solid #2d6a4f; }
+  .news-card .title { font-weight:700; color:#1a4d2e; font-size:17px; margin-bottom:6px; }
+  .news-card .meta { font-size:14px; color:#999; margin-bottom:8px; }
+  .news-card .desc { font-size:15px; color:#5d6d7e; line-height:1.9; }
+  .news-card .tag { display:inline-block; background:#e8f5e9; color:#2d6a4f; font-size:13px; padding:6px 12px ; border-radius:4px; margin-top:6px; }
+  .sub-section { background:#fef9e7; border-radius:14px; padding:16px 20px margin:12px 0 16px; border-left:5px solid #ff9800; }
+  .sub-section .name { font-weight:700; color:#d35400; font-size:16px; }
+  .method-box { background:#f5eef8; border-radius:14px; padding:18px 20px margin:12px 0; }
+  .method-box .title { font-weight:700; color:#8e44ad; font-size:16px; margin-bottom:6px; }
+  .method-box .desc { font-size:15px; color:#5d6d7e; line-height:1.9; }
+  .highlight { background:#ebf5fb; border-radius:14px; padding:18px 20px margin:12px 0; border-left:4px solid #3498db; }
+  .highlight .title { font-weight:700; color:#2980b9; font-size:16px; margin-bottom:6px; }
+  .highlight .desc { font-size:15px; color:#5d6d7e; line-height:1.9; }
+  .notice { background:#fef9e7; border-radius:14px; padding:18px 20px margin:16px 0; border-left:5px solid #ff9800; font-size:15px; color:#5d6d7e; }
+  .notice strong { color:#d35400; }
+  .notice a { color:#2d6a4f; }
+  .footer { text-align:center; padding:34px 24px ; font-size:14px; color:#999; }
+  .balls { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; }
+  .ball-red { width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,#e74c3c,#c0392b); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:18px; box-shadow:0 2px 4px rgba(229,57,53,.3); }
+  .ball-blue { width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,#3498db,#2980b9); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:18px; box-shadow:0 2px 4px rgba(30,136,229,.3); }
+  .ball-plus { display:flex; align-items:center; font-size:22px; font-weight:700; color:#7f8c8d; margin:0 4px; }
+  .result-card { background:#fafafa; border-radius:14px; padding:20px ; margin-bottom:14px; border-left:4px solid #e74c3c; }
+  .result-card .issue { font-weight:700; color:#2c3e50; font-size:17px; margin-bottom:8px; }
+  .result-card .info { font-size:15px; color:#5d6d7e; margin-top:8px; }
+  .result-card .info span { margin-right:12px; }
+  .stats-table { width:100%; border-collapse:collapse; font-size:15px; margin:12px 0; }
+  .stats-table th,.stats-table td { padding:12px 14px ; text-align:center; border-bottom:1px solid #eee; }
+  .stats-table th { background:#f5f3f0; font-weight:600; color:#5d6d7e; font-size:14px; }
+  .stats-table td { font-size:15px; }
+  .stats-table tr:hover { background:#fafafa; }
+  .hot { color:#e53935; font-weight:700; }
+  .warm { color:#ff9800; font-weight:600; }
+  .cold { color:#2196f3; }
+  .chart-bar { display:flex; align-items:center; margin:4px 0; font-size:14px; }
+  .chart-bar .label { width:30px; text-align:center; font-weight:600; }
+  .chart-bar .bar-wrap { flex:1; height:16px; background:#ecf0f1; border-radius:14px; margin:0 8px; overflow:hidden; }
+  .chart-bar .bar { height:100%; border-radius:14px; background:#e53935; }
+  .chart-bar .count { width:24px; text-align:right; font-size:13px; color:#5d6d7e; }
+  @media (max-width: 600px) {
+    .calendar .day-cell .day-num { font-size:17px; }
+    .calendar .day-cell .day-tag { font-size:11px; }
+    .header h1 { font-size:22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <button class="back-btn" id="backBtn" onclick="showCalendar()">← 返回日历</button>
+  <h1>🏛️ 地产企业文化动态日报</h1>
+  <div class="sub">越秀地产及子公司 · 全国区域公司 · 行业标杆企业 · 企业文化创新方法</div>
+  <div class="date">日报生成时间：2026年04月24日</div>
+</div>
+
+<div class="calendar-wrap" id="calendarView">
+  <div class="calendar-title">📅 2026年4月 日报日历</div>
+  <div class="calendar">
+    <div class="day-label">日</div><div class="day-label">一</div><div class="day-label">二</div><div class="day-label">三</div><div class="day-label">四</div><div class="day-label">五</div><div class="day-label">六</div>
+    <div class="day-cell empty"></div><div class="day-cell empty"></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">1</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">2</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">3</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">4</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">5</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">6</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">7</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">8</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">9</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">10</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">11</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">12</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">13</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">14</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">15</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">16</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">17</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">18</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">19</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">20</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">21</div><div class="day-tag"></div></div>
+    <div class="day-cell active" onclick="showDay('2026-04-22')" style="cursor:pointer;opacity:1"><div class="day-num">22</div><div class="day-tag">有日报</div></div>
+    <div class="day-cell active" onclick="showDay('2026-04-23')" style="cursor:pointer;opacity:1"><div class="day-num">23</div><div class="day-tag">有日报</div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">24</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">25</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">26</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">27</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">28</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">29</div><div class="day-tag"></div></div>
+    <div class="day-cell " style="cursor:default;opacity:0.4"><div class="day-num">30</div><div class="day-tag"></div></div>
+    <div class="day-cell empty"></div><div class="day-cell empty"></div><div class="day-cell empty"></div>
+  </div>
+  <div class="legend">
+    <span><span class="dot has"></span> 有日报</span>
+    <span><span class="dot none"></span> 无日报</span>
+  </div>
+  <p style="text-align:center; font-size:13px; color:#888; margin-top:16px;">💡 点击高亮日期，即可查看当天日报详情</p>
+</div>
+
+<div class="detail-wrap" id="detailView">
+  <div class="day-detail" id="day-2026-04-22" style="display:none;">
+    <div class="day-section">
+      <div class="day-header"><h2>📅 2026年4月22日 地产企业文化动态日报</h2><div class="tag">第3期 | 聚焦越秀地产各板块及行业最新动态</div></div>
+      <div class="day-body">
+        <div class="section-title" id="yuexiu">🏛️ 越秀地产集团层面动态</div>
+        <div class="news-card"><div class="title">越秀地产践行"信之道"文化，助力"四好企业"落地</div><div class="meta">持续深化 | 越秀地产总部</div><div class="desc">越秀地产持续践行集团"信之道"企业文化，将"信任、责任、创新、共赢"核心价值观融入经营管理全链条。通过"精益越秀杯"劳动竞赛、"我为越秀产品代言"等系列活动，推动"好房子、好服务、好品牌、好团队"四好企业建设落地。地产工会联合工程中心持续开展技能提升系列赛，覆盖实测实量、真材实料等核心环节，强化工匠精神。</div><div class="tag">核心理念</div></div>
+        <div class="news-card"><div class="title">越秀地产ESG实践：为仁洞村村民提供手工制作培训</div><div class="meta">2025-2026年度 | 越秀地产社会责任</div><div class="desc">越秀地产在乡村振兴帮扶工作中，不仅为仁洞村村民提供手工制作培训，帮助村民掌握一技之长，还通过产业帮扶、就业带动等方式，切实履行国企社会责任。体现了"回报社会"的企业价值观，将文化软实力转化为帮扶硬实力。</div><div class="tag">社会责任</div></div>
+        <div class="section-title" id="subs">🏢 越秀地产各子公司/区域公司动态</div>
+        <div class="sub-section"><div class="name">🏗️ 越建科（越秀地产建设科技公司）</div></div>
+        <div class="news-card"><div class="title">"精益越秀杯"实测实量及真材实料劳动竞赛圆满落幕</div><div class="meta">2025年7月 | 越建科工会/工程中心</div><div class="desc">越建科工会联合工程中心在品越华府（赤沙车辆段项目三期）成功举办"精准测量，火眼金睛"实测实量及真材实料劳动技能决赛。来自全国13个片区的精英选手同台竞技，考查内容涵盖理论考试、实测实量操作、真材实料辨识三个阶段，聚焦垂直度、平整度、阴阳角、门洞尺寸、顶板水平度等关键测量指标。越秀地产工会副主席单亦辉、越建科党委书记迟为民出席活动，强调要持续践行"信之道"文化，推动越建科"能力提升年"取得丰硕成果。</div><div class="tag">技能竞赛</div></div>
+        <div class="sub-section"><div class="name">🏬 越秀商管（越秀商业地产）</div></div>
+        <div class="news-card"><div class="title">全业态赋能第139届广交会，打造"一站式服务标杆"</div><div class="meta">2026-04-22 | 越秀商管</div><div class="desc">越秀商管以"广交会+"行动为指引，整合零售商业、酒店公寓、写字楼、专业市场等全业态资源，构建覆盖"参展+采购+住宿+办公+消费"的一站式综合服务体系。在广交会展馆D区打造"悦聚·欢迎大厅"，联动白马服装市场、中港皮具城等核心专业市场原创品牌，以及风行牛奶等知名品牌。旗下29家酒店提供超4800间客房，12座写字楼集群开放临时办公场地，推动广交会从传统贸易平台向"贸易+文化+旅游"综合型国际交流枢纽升级。</div><div class="tag">重大活动</div></div>
+        <div class="news-card"><div class="title">珠江新城马场项目开工，华尔道夫+SKP双顶奢落位</div><div class="meta">2026-04-08 | 越秀商管/越秀地产</div><div class="desc">越秀集团与希尔顿集团签约，华尔道夫酒店品牌首次落户广州，与SKP共同构筑"顶奢百货+高端酒店+特色体验"的一体化消费场景。14家银行参与合作签约，提供充足金融授信支持。项目地处珠江新城、金融城、琶洲三大CBD黄金三角核心交汇位置，是广州核心城区最后一块大规模连片开发稀缺地块。</div><div class="tag">重大项目</div></div>
+        <div class="sub-section"><div class="name">🏘️ 越秀服务集团（06626.HK）</div></div>
+        <div class="news-card"><div class="title">越秀服务深化"用心·成就美好生活"服务理念</div><div class="meta">2026年度 | 越秀服务</div><div class="desc">越秀服务持续深化"用心·成就美好生活"的服务理念，通过标准化服务体系和数字化服务平台，为业主提供高品质物业服务。作为越秀地产旗下的物管平台，越秀服务将地产"四好文化"延伸至社区服务末端，打造"好服务"口碑。在全国多个在管项目中推行"红色物业"建设，将党建引领融入社区治理，形成独特的服务文化品牌。</div><div class="tag">服务文化</div></div>
+        <div class="sub-section"><div class="name">🏢 越秀房托（越秀房地产投资信托基金，00405.HK）</div></div>
+        <div class="news-card"><div class="title">越秀房托持续优化资产管理文化，提升商业运营效能</div><div class="meta">2026年度 | 越秀房托</div><div class="desc">越秀房托作为亚洲首只投资于中国内地物业的上市房地产投资信托基金，持续优化"专业、稳健、创新"的资产管理文化。通过精细化运营和数字化转型，不断提升旗下商业物业（广州国际金融中心、白马大厦等）的运营效能。将越秀集团"信之道"文化与REITs专业管理要求深度融合，打造具有国企特色的资产管理品牌文化。</div><div class="tag">资管文化</div></div>
+        <div class="sub-section"><div class="name">📐 广州城建开发设计院</div></div>
+        <div class="news-card"><div class="title">设计院践行"匠心筑城"文化理念，推动产品创新</div><div class="meta">2026年度 | 广州城建开发设计院</div><div class="desc">广州城建开发设计院作为越秀地产的技术支撑平台，践行"匠心筑城"文化理念，持续推动产品设计与技术创新的深度融合。在越秀地产多个标杆项目（和樾府、星汇城、金融城壹号等）中，设计院将绿色低碳、智慧社区、人文美学等理念融入设计方案，为"好房子"建设提供技术文化双驱动。</div><div class="tag">设计文化</div></div>
+        <div class="sub-section"><div class="name">🌐 越秀地产各区域公司文化特色</div></div>
+        <div class="news-card"><div class="title">大湾区区域公司：深耕本土，传承广府文化</div><div class="meta">持续运营 | 大湾区区域公司</div><div class="desc">越秀地产大湾区区域公司（覆盖广州、深圳、佛山、东莞等城市）深耕本土超40年，将广府文化元素融入项目开发与社区运营。在和樾府、星汇城、熙悦江湾等项目中，通过园林设计、社区活动、商业配套等方式，传承岭南文化精髓，打造具有地域文化认同感的品质社区。</div><div class="tag">区域文化</div></div>
+        <div class="news-card"><div class="title">华东区域公司：融入长三角，打造标杆项目文化</div><div class="meta">持续运营 | 华东区域公司</div><div class="desc">越秀地产华东区域公司（覆盖上海、杭州、南京等城市）在拓展长三角市场过程中，将越秀"信之道"文化与江南地域文化相融合。在上海、杭州等地打造的标杆项目中，注重海派文化/吴越文化的融合表达，形成"南派精工+在地文化"的独特产品气质。</div><div class="tag">区域文化</div></div>
+        <div class="news-card"><div class="title">北方/华中/西南区域公司：跨区域文化融合实践</div><div class="meta">持续运营 | 北方/华中/西南区域公司</div><div class="desc">越秀地产北方区域公司（北京、青岛等）、华中区域公司（武汉、长沙等）、西南区域公司（成都、重庆等）在跨区域发展中，推动越秀企业文化的本地化适配。通过区域公司层面的文化活动、培训体系、党建共建等方式，将"四好企业"理念与各地城市文化相结合，形成"统一内核、多元表达"的文化格局。</div><div class="tag">区域文化</div></div>
+        <div class="news-card"><div class="title">越秀发展工会"夏送清凉"情暖一线职工</div><div class="meta">2025年夏季 | 越秀发展工会</div><div class="desc">越秀发展临时党委副书记、纪委书记、工会主席常芳带队，深入东川新街市、领秀物业等多个一线工作场所进行慰问，派发清凉饮料477箱，惠及一线员工150余人。慰问现场详细了解各单位安全生产及高温防护措施，叮嘱职工科学安排作息，要求各单位强化主体责任，优化作业时间，完善劳动保护，为职工撑起"清凉伞"。体现了越秀发展"以职工为中心"的工作导向，切实当好职工的"贴心人"和"娘家人"。</div><div class="tag">员工关怀</div></div>
+        <div class="sub-section"><div class="name">🏥 越秀康养</div></div>
+        <div class="news-card"><div class="title">越秀康养召开企业文化宣贯会，传承"信之道"文化基因</div><div class="meta">持续深化 | 越秀康养公司</div><div class="desc">越秀康养在海樾荟召开企业文化宣贯会，党支部书记、总经理张博从越秀康养诞生记、"四好企业"重塑银年生活、"信之道"文化助力攻坚克难三个方面讲述企业文化的重要性，系统介绍越秀集团"信之道"企业文化理念，要求全体员工深入学习和理解集团企业文化理念的丰富内涵，做到"不断超越，更加优秀"。越秀地产党委副书记陈志飞出席会议，强调要塑造"导向正确"的文化，凝聚团结全体员工，促进康养公司与越秀银幸、越秀朗高的融合，汇聚强大精神动力。</div><div class="tag">文化宣贯</div></div>
+        <div class="news-card"><div class="title">越秀康养开展"春'18'送暖"志愿服务与陪伴式长者关怀活动</div><div class="meta">2025-2026年度 | 越秀康养</div><div class="desc">越秀康养积极开展"春'18'送暖"志愿服务活动，举办陪伴式温暖长者活动，将企业"重塑银年生活，共创美好人生"的使命转化为具体行动。通过志愿者服务、节日慰问、日常陪伴等方式，为长者送去温暖关怀，体现国有企业的社会责任担当，同时让员工在服务中深化对企业价值观的理解与认同。</div><div class="tag">志愿服务</div></div>
+        <div class="sub-section"><div class="name">🥛 越秀食品/农牧板块</div></div>
+        <div class="news-card"><div class="title">风行乳业工会融合"送清凉"与企业文化建设</div><div class="meta">2025年夏季 | 风行乳业工会</div><div class="desc">风行乳业工会创新将"夏送清凉"慰问活动与企业文化建设相融合，由党委副书记、工会主席王秀娟带队前往华美公司，为一线高温岗位职工送去关怀。活动中，党群办主任林秀娟对越秀乳业企业文化理念内核、制度行为规范以及企业物质形象等关键要素进行深入解读，增强大家对企业文化的认同感与归属感。同时结合实际案例开展廉洁警示教育，用身边事教育身边人，引导员工将规定要求切实融入到日常工作每一个环节。累计发放清凉慰问品833份，惠及全部高温岗位员工。</div><div class="tag">员工关怀</div></div>
+        <div class="news-card"><div class="title">越秀农牧食品工会承办"楼工心安·职工健康工会行"心理健康服务</div><div class="meta">2025-2026年度 | 越秀农牧食品工会</div><div class="desc">越秀农牧食品工会联合下属基层工会承办"楼工心安·职工健康工会行"心理健康服务活动，覆盖500余名基层职工。活动聚焦情绪管理与心理调适主题，通过专业心理辅导和互动体验，有效帮助职工掌握压力管理技巧、全面提升心理健康素养。体现了越秀食品板块"以人为本"的管理理念，将员工关怀从物质层面延伸至心理层面。</div><div class="tag">心理健康</div></div>
+        <div class="news-card"><div class="title">越秀食品2026春招启动，强调"丰富多元的文化活动"雇主品牌</div><div class="meta">2026年3月 | 越秀食品/皇上皇</div><div class="desc">越秀食品2026春季校园招聘正式启动，招聘宣传中重点突出企业文化优势："丰富多元的文化活动，营造和谐向上、富有凝聚力的团队氛围"。公司提供完善的培训体系、专业与管理双通道晋升路径、定期团建、生日福利、节日礼包等工会福利。旗下皇上皇食品公司同步开展招聘，通过雇主品牌建设传递越秀食品"川粤山海中国味"的文化融合理念。</div><div class="tag">雇主品牌</div></div>
+        <div class="sub-section"><div class="name">🚗 越秀交通基建板块</div></div>
+        <div class="news-card"><div class="title">越秀交通随岳南公司"精益越秀杯"安康杯知识竞赛</div><div class="meta">2025年6月 | 越秀交通随岳南公司</div><div class="desc">越秀交通随岳南公司安监部与工会协同开展"精益越秀杯""信用·降本增效"安康杯知识竞赛，六支队伍同场竞技，通过多元题型与实战比拼强化全员安全意识。竞赛创新性地将员工优秀改善案例融入环节，截至6月底员工围绕安全生产共计提出改善提案46项，涵盖设备防护系统升级、标准化作业流程优化、风险防控机制完善等核心板块，均已完成闭环。活动深化了"安全文化""秀三角"工作理念在员工中的价值认同，实现"以案例促理解、以实践促转化"。</div><div class="tag">安全文化</div></div>
+        <div class="news-card"><div class="title">越秀交通在高速路收费站点设立志愿便民服务台</div><div class="meta">2025-2026年度 | 越秀交通</div><div class="desc">越秀交通在高速路收费站点设立志愿便民服务台，为过往司乘人员提供饮水、应急药品、路况咨询、车辆简易维修等便民服务。将"信之道"文化中"回报客户、回报社会"的理念转化为具体服务行动，展现了越秀交通作为国企的社会责任担当，同时也让员工在服务中践行企业价值观，强化文化认同。</div><div class="tag">志愿服务</div></div>
+        <div class="sub-section"><div class="name">💰 越秀资本（金融板块）</div></div>
+        <div class="news-card"><div class="title">越秀资本编印企业文化故事集，开展文化进步实训</div><div class="meta">2025-2026年度 | 越秀资本</div><div class="desc">越秀资本持续深化企业文化建设，编印企业文化故事集，记录和传播企业发展中的文化典型案例。围绕"战略业务、企业文化、人才梯队、专业赋能"四大产品线构建培训体系，开展文化进步实训，将"回报客户、回报员工、回报股东、回报社会"的可持续发展理念融入日常经营管理。通过文化故事集的形式，让员工在真实案例中感受企业文化力量，实现文化传播的具象化、故事化。</div><div class="tag">文化传播</div></div>
+        <div class="sub-section"><div class="name">🌐 越秀集团工会层面</div></div>
+        <div class="news-card"><div class="title">越秀集团工会开展"持续改善行动作答"职工文化系列活动</div><div class="meta">2024-2025年度 | 越秀集团工会</div><div class="desc">越秀集团工会围绕"持续改善行动作答"年度文化主题，开展职工文化系列活动，包括棋牌竞技、手游竞技、迷你铁人三项、羽毛球、篮球等项目，践行"健康中国"理念，丰富职工文化生活，激发团队精神，促进队伍融合。同时开展"五个一"健康工程，通过健康科普讲座、年度健康体检（覆盖率100%）、专业医生报告解读等形式，广泛普及职业健康知识。</div><div class="tag">工会文化</div></div>
+        <div class="news-card"><div class="title">越秀集团开展"遇见你，邂逅我"青年交友联谊活动</div><div class="meta">2025-2026年度 | 越秀集团工会</div><div class="desc">越秀集团工会关注青年员工情感需求，开展以"遇见你，邂逅我"为主题的青年交友联谊活动，为单身青年员工搭建交流平台。活动体现了集团"以人为本"的发展理念，通过文化建设关注职工身心健康与情感需求，拓展员工在工作之余的多元化参与渠道，切实推动员工工作与生活的良性互动与平衡共进。</div><div class="tag">青年关怀</div></div>
+        <div class="news-card"><div class="title">越秀集团庆祝"三八"国际劳动妇女节，关爱女职工</div><div class="meta">2025年3月 | 越秀集团各基层工会</div><div class="desc">为庆祝第114个"三八"国际劳动妇女节，越秀集团各基层工会积极开展主题活动，丰富女职工精神文化生活，以贴心关怀和暖心举措缓解工作压力，营造温馨和谐的节日氛围。集团投入专项资金帮扶在档困难职工，通过职工互助基金赔付救助金，对劳动模范、扶贫驻点干部送去温暖慰问，用实际行动建设和谐幸福企业，筑起员工的暖心港湾。</div><div class="tag">女工关怀</div></div>
+        <div class="section-title" id="industry">🏗️ 全国优秀房企企业文化动态</div>
+        <div class="section-title" style="font-size:15px; color:#d35400;">📱 全国标杆房企微信公众号·视频号热点动态</div>
+        <div class="sub-section"><div class="name">以下为万科、龙湖、保利、华润、绿城、中海、碧桂园等头部房企最新微信公众号及视频号热点汇总</div></div>
+        <div class="news-card"><div class="title">万科集团 | 杭州万科「喜闻乐集」创新社区商业模式落地</div><div class="meta">微信公众号：vankegroup | 视频号：万科集团视频号 | 品牌创新</div><div class="desc">万科在杭州云耀之城、亚运村日耀之城等项目创新推出「喜闻乐集」社区商业模式，将未交付项目的商业/产办空间提前利用，打造「社区共享共建客厅」。目前已引进精酿潮饮集合店「魔女喝喝」、丹麦面包首店SEJERS（赛耶司）、复合零售店「喜市」等主理品牌。同时，万科「好有趣」社群IP迭代至4.0版本，开启城市共创模式；「屋顶100」艺术IP已累计举办13场艺术展览、超40+艺术家共创，将艺术展览、工坊、沙龙融入社区。</div><div class="tag">品牌创新</div></div>
+        <div class="news-card"><div class="title">龙湖集团 | 2025年度业绩发布：经营性收入创历史新高</div><div class="meta">微信公众号：longfor1993 | 视频号：龙湖集团视频号 | 业绩动态</div><div class="desc">龙湖集团发布2025年度业绩：营业收入约973.1亿元，其中地产开发705.4亿元，运营及服务267.7亿元。全年经营性收入约285.4亿元（含税）创历史新高，合同销售金额631.6亿元，在7个城市入围当地前五。值得注意的是，董事会决议2025年度不派发末期股息，系2009年上市以来首次，体现公司在行业深度调整期优先保障财务安全的战略定力。</div><div class="tag">业绩动态</div></div>
+        <div class="news-card"><div class="title">保利发展 | 华南公司「邻聚美好」20周年品牌暨新品发布会</div><div class="meta">微信公众号：polydevelop | 视频号：保利发展视频号 | 品牌活动</div><div class="desc">保利发展华南公司举办「邻聚美好」20周年品牌暨新品发布会，深耕华南七城百盘，从「造房」到「造城」再到「造生活」。发布会提出构建「好产品、好服务、好生活」三好十五力价值体系，响应国家「好房子」战略。现场邀请第1位、第10万位、第20万位、第30万位签约业主登台，讲述三代人的保利故事，诠释「好服务不是承诺，而是日常」的品牌理念。</div><div class="tag">品牌活动</div></div>
+        <div class="news-card"><div class="title">华润置地 | 坚持「城市投资开发运营商」定位</div><div class="meta">微信公众号：crc_land | 视频号：华润置地视频号 | 战略动态</div><div class="desc">华润置地持续发挥「城市投资开发运营商」综合优势，坚持开发建设和运营服务相结合。在城市更新领域，提出片区统筹和有机更新是优化城市空间、提升城市功能、焕新城市活力的有效路径。积极探索城市更新募、投、建、管、退、服六大能力，从深圳出发走向广州、东莞等地，努力获取大片区优质土储项目，助力国家区域发展。</div><div class="tag">战略动态</div></div>
+        <div class="news-card"><div class="title">绿城中国 | ESG理念深度融入企业文化</div><div class="meta">微信公众号：greentowngroup | 视频号：绿城官方视频号 | 产品文化</div><div class="desc">绿城中国将ESG理念深度融入企业文化，通过碳中和社区建设、乡村振兴帮扶、公益品牌打造等方式，将文化软实力转化为企业社会责任的品牌资产。在上海等核心城市凭借「繁花三章」「外滩兰庭」等项目稳居销售前列，践行「美好生活」企业使命，体现「真诚、善意、精致、完美」的核心价值观。</div><div class="tag">产品文化</div></div>
+        <div class="news-card"><div class="title">中海地产 | 「今天、明天、后天」战略持续推进</div><div class="meta">微信公众号：cob_land | 视频号：中海地产视频号 | 战略文化</div><div class="desc">中海地产坚持「今天、明天、后天」业务布局：住宅产业是「今天」（90%资源），商业是「明天」（每年7-8%资源投入），创新业务是「后天」。在上海等核心城市凭借顺昌玖里、领邸玖序等超级项目稳居销售前列，践行「过程精品、楼楼精品」的质量文化，打造「领潮」雇主品牌形象。</div><div class="tag">战略文化</div></div>
+        <div class="news-card"><div class="title">碧桂园 | 聚焦交付品质与科技建造</div><div class="meta">微信公众号：countrygardengroup | 视频号：碧桂园视频号 | 科技文化</div><div class="desc">碧桂园持续聚焦「保交付、保品质」，推动科技建造体系落地，通过机器人施工、智慧工地等方式提升建造效率与质量。企业文化强调「希望社会因我们的存在而变得更加美好」，将科技赋能与匠心品质融入日常管理，探索房地产行业新发展模式。</div><div class="tag">科技文化</div></div>
+        <div class="section-title" style="margin-top:24px;">📰 行业综合动态</div>
+        <div class="news-card"><div class="title">华润置地发布2025年度可持续发展报告</div><div class="meta">2026年4月 | 华润置地</div><div class="desc">华润置地发布最新可持续发展报告，强调"品质给城市更多改变"的品牌理念，持续推动绿色建筑与低碳运营。报告显示，华润置地在2025年新增绿色建筑面积超500万平方米，可再生能源使用比例提升至35%，在ESG领域保持行业领先地位。</div><div class="tag">ESG/可持续发展</div></div>
+        <div class="news-card"><div class="title">保利发展推出"人文社区2.0"产品体系</div><div class="meta">2026年4月 | 保利发展</div><div class="desc">保利发展升级"人文社区"产品体系至2.0版本，强调"和者筑善"的品牌理念，将传统文化元素与现代居住需求深度融合。新体系包含"礼序、邻里、健康、成长、智慧"五大维度，打造有温度、有文化的社区生活场景。</div><div class="tag">产品文化</div></div>
+        <div class="news-card"><div class="title">龙湖集团"龙民节"十周年 累计服务超200万业主</div><div class="meta">2026年4月 | 龙湖集团</div><div class="desc">龙湖集团"龙民节"迎来十周年，累计服务业主超200万人次。活动以"善待你一生"为核心理念，通过"龙民中餐厅"、"龙民市集"、"小龙人计划"等IP活动，构建独特的社区文化生态，成为房企社群运营的标杆案例。</div><div class="tag">社群文化</div></div>
+        <div class="news-card"><div class="title">绿城中国"海豚计划"18年 累计服务超22万儿童</div><div class="meta">2026年4月 | 绿城中国</div><div class="desc">绿城中国"海豚计划"迎来第18个年头，累计服务超22万名儿童学会游泳。这一公益IP已成为绿城最具辨识度的企业文化符号，体现"真诚、善意、精致、完美"的核心价值观，是房企将社会责任与品牌文化深度融合的典范。</div><div class="tag">公益文化</div></div>
+        <div class="news-card"><div class="title">万科物业发布《社区管家服务白皮书》</div><div class="meta">2026年4月 | 万科</div><div class="desc">万科物业发布《社区管家服务白皮书》，系统总结"管家式服务"的标准体系与实践经验。白皮书提出"五心服务"理念（用心、贴心、安心、舒心、暖心），将物业服务从基础管理升级为生活服务，重新定义行业标准。</div><div class="tag">服务文化</div></div>
+        <div class="news-card"><div class="title">中海地产启动"海之子"校园招聘品牌升级</div><div class="meta">2026年4月 | 中海地产</div><div class="desc">中海地产启动"海之子"校园招聘品牌全面升级，以"领潮文化"为核心，打造"青春中海、奋斗同行"的雇主品牌形象。新品牌强调"四特精神"（特别能吃苦、特别能战斗、特别能奉献、特别能创造），吸引优秀青年人才加盟。</div><div class="tag">雇主品牌</div></div>
+        <div class="section-title" id="methods">💡 房企企业文化创新方法总结</div>
+        <div class="method-box"><div class="title">1. 文化+战略融合法</div><div class="desc"><strong>核心逻辑：</strong>将企业文化深度嵌入企业战略，形成"战略引领文化、文化驱动战略"的双向赋能。<br><strong>标杆案例：</strong>越秀商管将"服务国家战略"使命与广交会等国家重大活动深度融合；华润置地以ESG战略驱动企业文化升级，将绿色低碳理念转化为品牌竞争力。<br><strong>应用建议：</strong>梳理企业核心业务与国家/城市发展战略的契合点，设计文化落地场景。</div></div>
+        <div class="method-box"><div class="title">2. 文化IP化运营法</div><div class="desc"><strong>核心逻辑：</strong>将企业文化元素转化为可持续运营的IP符号，形成长期品牌资产。<br><strong>标杆案例：</strong>龙湖"龙民节"（10年200万人次）、绿城"海豚计划"（18年22万儿童）、越秀地产"精益越秀杯"劳动竞赛。<br><strong>应用建议：</strong>选择与企业价值观高度契合的主题，坚持长期投入，形成年度固定节点。</div></div>
+        <div class="method-box"><div class="title">3. 全业态文化协同法</div><div class="desc"><strong>核心逻辑：</strong>发挥集团多元化优势，推动各板块文化资源互联互通，形成文化合力。<br><strong>标杆案例：</strong>越秀集团在广交会期间联动商业、酒店、金融、食品等板块协同发力；越秀地产内部联动地产开发、物业服务、商业运营、设计研究院等子公司，形成"开发-运营-服务"全链条文化体系。<br><strong>应用建议：</strong>建立集团层面文化协同机制，设计跨板块文化合作项目。</div></div>
+        <div class="method-box"><div class="title">4. 区域文化本地化法</div><div class="desc"><strong>核心逻辑：</strong>在全国化扩张中，将统一的企业文化与在地文化相融合，形成"统一内核、多元表达"的文化格局。<br><strong>标杆案例：</strong>越秀地产大湾区区域公司深耕广府文化、华东区域公司融合江南文化、北方区域公司结合京鲁文化，在保持"信之道"统一价值观的同时，实现区域文化差异化表达。<br><strong>应用建议：</strong>制定区域文化适配指南，鼓励区域公司在统一框架下进行文化创新。</div></div>
+        <div class="method-box"><div class="title">5. 雇主品牌年轻化法</div><div class="desc"><strong>核心逻辑：</strong>针对Z世代人才特点，用年轻化语言和场景传递企业价值观。<br><strong>标杆案例：</strong>中海"海之子"品牌升级强调"领潮"与"奋斗同行"；万科"新动力"校招品牌持续迭代。<br><strong>应用建议：</strong>关注年轻员工的表达方式与价值偏好，用短视频、直播、社交化内容触达目标人群。</div></div>
+        <div class="highlight"><div class="title">📌 今日重点关注</div><div class="desc"><strong>1.</strong> 越秀商管广交会全业态赋能项目（2026-04-22最新），展现了越秀地产商业板块"服务国家战略"的使命担当，是文化+战略融合法的生动实践。<br><strong>2.</strong> 越建科"精益越秀杯"劳动竞赛覆盖13个片区，体现了越秀地产将"四好文化"落地到一线技能提升的具体路径。<br><strong>3.</strong> 珠江新城马场项目引入华尔道夫+SKP双顶奢品牌，标志着越秀地产在城市更新领域的重大突破，"顶奢商业+文化体验"模式值得深入研究。<br><strong>4.</strong> 越秀地产各区域公司（大湾区、华东、北方、华中、西南）的文化本地化实践，为跨区域企业文化管理提供了"统一内核、多元表达"的参考样本。</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="day-detail" id="day-2026-04-23" style="display:none;">
+    <div class="day-section">
+      <div class="day-header"><h2>📅 2026年04月23日 地产企业文化动态日报</h2><div class="tag">自动更新 | 每日12:13准时推送</div></div>
+      <div class="day-body">
+        <div class="section-title">🏛️ 越秀地产及行业最新动态</div>
+        <div class="notice"><strong>📌 今日动态更新提示：</strong><br>本次自动更新未能获取到最新实时新闻（可能由于官网维护或网络原因）。<br>建议您稍后访问 <a href="https://www.yuexiu-property.com/news" target="_blank">越秀地产官网</a> 或关注行业媒体获取最新动态。<br>下方为您展示行业通用的企业文化创新方法参考。</div>
+        <div class="section-title">💡 行业企业文化创新方法参考</div>
+        <div class="method-box"><div class="title">🎯 沉浸式文化体验法</div><div class="desc">标杆房企如万科、龙湖等推行"文化场景化"，将价值观融入办公空间、项目现场、客户触点。通过打造文化长廊、价值观故事墙、标杆人物展示等方式，让员工和客户在日常中自然感知企业文化。</div></div>
+        <div class="method-box"><div class="title">🤝 内部创业孵化机制</div><div class="desc">部分房企（如碧桂园、保利）设立内部创新孵化平台，鼓励员工围绕业务痛点提出创新方案，给予资金和资源支持，形成"文化驱动创新、创新反哺文化"的正向循环。</div></div>
+        <div class="method-box"><div class="title">🌱 ESG与文化融合路径</div><div class="desc">绿城、华润等企业将ESG（环境、社会、治理）理念深度融入企业文化，通过碳中和社区建设、乡村振兴帮扶、公益品牌打造等方式，将文化软实力转化为企业社会责任的品牌资产。</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="day-section" id="20260424">
+    <div class="day-header"><h2>📅 2026年04月24日 地产企业文化动态日报</h2><div class="tag">自动更新 | 每日12:13准时推送</div></div>
+    <div class="day-body">
+      <div class="section-title">🏛️ 越秀地产及行业最新动态</div>
+      <div class="notice"><strong>📌 今日动态更新提示：</strong><br>本次自动更新未能获取到最新实时新闻（可能由于官网维护或网络原因）。<br>建议您稍后访问 <a href="https://www.yuexiu-property.com/news" target="_blank">越秀地产官网</a> 或关注行业媒体获取最新动态。</div>
+      <div class="section-title">🏗️ 全国标杆房企微信公众号·视频号热点动态</div>
+      <div class="sub-section"><div class="name">📱 以下为万科、龙湖、保利、华润、绿城、中海、碧桂园等头部房企最新微信公众号及视频号热点汇总</div></div>
+      <div class="news-card"><div class="title">杭州万科「喜闻乐集」创新社区商业模式落地</div><div class="meta">万科集团微信公众号 | 品牌创新 | 微信公众号：vankegroup</div><div class="desc">万科在杭州云耀之城、亚运村日耀之城等项目创新推出「喜闻乐集」社区商业模式，将未交付项目的商业/产办空间提前利用，打造「社区共享共建客厅」。目前已引进精酿潮饮、丹麦面包首店SEJERS、复合零售店「喜市」等主理品牌。同时，万科「好有趣」社群IP迭代至4.0版本，开启城市共创模式；「屋顶100」艺术IP已累计举办13场艺术展览、超40+艺术家共创。</div><div class="tag">品牌创新</div></div>
+      <div class="news-card"><div class="title">龙湖集团2025年度业绩发布：经营性收入创历史新高</div><div class="meta">龙湖集团公告/北京商报 | 业绩动态 | 微信公众号：longfor1993</div><div class="desc">龙湖集团发布2025年度业绩：营业收入约973.1亿元，其中地产开发705.4亿元，运营及服务267.7亿元。全年经营性收入约285.4亿元（含税）创历史新高。合同销售金额631.6亿元，在7个城市入围当地前五。值得注意的是，董事会决议2025年度不派发末期股息，系2009年上市以来首次。</div><div class="tag">业绩动态</div></div>
+      <div class="news-card"><div class="title">保利华南「邻聚美好」20周年品牌暨新品发布会</div><div class="meta">保利发展华南公司微信公众号 | 品牌活动 | 微信公众号：polydevelop</div><div class="desc">保利发展华南公司举办「邻聚美好」20周年品牌暨新品发布会，深耕华南七城百盘，从「造房」到「造城」再到「造生活」。发布会提出构建「好产品、好服务、好生活」三好十五力价值体系，响应国家「好房子」战略。现场邀请第1位、第10万位、第20万位、第30万位签约业主登台，讲述三代人的保利故事，诠释「好服务不是承诺，而是日常」。</div><div class="tag">品牌活动</div></div>
+      <div class="news-card"><div class="title">华润置地坚持「城市投资开发运营商」定位</div><div class="meta">华润置地公开报道 | 战略动态 | 微信公众号：crc_land</div><div class="desc">华润置地持续发挥「城市投资开发运营商」综合优势，坚持开发建设和运营服务相结合。在城市更新领域，提出片区统筹和有机更新是优化城市空间、提升城市功能、焕新城市活力的有效路径。积极探索城市更新募、投、建、管、退、服六大能力，从深圳出发走向广州、东莞等地，努力获取大片区优质土储项目。</div><div class="tag">战略动态</div></div>
+      <div class="news-card"><div class="title">绿城中国深耕核心城市，产品文化持续升级</div><div class="meta">绿城中国公开报道 | 产品文化 | 微信公众号：greentowngroup</div><div class="desc">绿城中国将ESG理念深度融入企业文化，通过碳中和社区建设、乡村振兴帮扶、公益品牌打造等方式，将文化软实力转化为企业社会责任的品牌资产。在上海等核心城市凭借「繁花三章」「外滩兰庭」等项目稳居销售前列，践行「美好生活」企业使命。</div><div class="tag">产品文化</div></div>
+      <div class="news-card"><div class="title">中海地产「今天、明天、后天」战略持续推进</div><div class="meta">中海地产公开报道 | 战略文化 | 微信公众号：cob_land</div><div class="desc">中海地产坚持「今天、明天、后天」业务布局：住宅产业是「今天」（90%资源），商业是「明天」（每年7-8%资源投入），创新业务是「后天」。在上海等核心城市凭借顺昌玖里、领邸玖序等超级项目稳居销售前列，践行「过程精品、楼楼精品」的质量文化。</div><div class="tag">战略文化</div></div>
+      <div class="news-card"><div class="title">碧桂园聚焦交付品质与科技建造</div><div class="meta">碧桂园公开报道 | 科技文化 | 微信公众号：countrygardengroup</div><div class="desc">碧桂园持续聚焦「保交付、保品质」，推动科技建造体系落地，通过机器人施工、智慧工地等方式提升建造效率与质量。企业文化强调「希望社会因我们的存在而变得更加美好」，将科技赋能与匠心品质融入日常管理，探索房地产行业新发展模式。</div><div class="tag">科技文化</div></div>
+      <div class="section-title">💡 行业企业文化创新方法参考</div>
+      <div class="method-box"><div class="title">🎯 沉浸式文化体验法</div><div class="desc">标杆房企如万科、龙湖等推行"文化场景化"，将价值观融入办公空间、项目现场、客户触点。通过打造文化长廊、价值观故事墙、标杆人物展示等方式，让员工和客户在日常中自然感知企业文化。</div></div>
+      <div class="method-box"><div class="title">🤝 内部创业孵化机制</div><div class="desc">部分房企（如碧桂园、保利）设立内部创新孵化平台，鼓励员工围绕业务痛点提出创新方案，给予资金和资源支持，形成"文化驱动创新、创新反哺文化"的正向循环。</div></div>
+      <div class="method-box"><div class="title">🌱 ESG与文化融合路径</div><div class="desc">绿城、华润等企业将ESG（环境、社会、治理）理念深度融入企业文化，通过碳中和社区建设、乡村振兴帮扶、公益品牌打造等方式，将文化软实力转化为企业社会责任的品牌资产。</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">🏛️ 地产企业文化动态日报 | 由虾宝子每日自动生成<br>数据来源：公开渠道 | 仅供工作参考</div>
+
+<script>
+function showDay(dateStr) {
+  document.getElementById('calendarView').style.display = 'none';
+  document.getElementById('detailView').style.display = 'block';
+  document.getElementById('detailView').classList.add('active');
+  document.getElementById('backBtn').style.display = 'block';
+  document.querySelectorAll('.day-detail').forEach(function(el) { el.style.display = 'none'; });
+  var selected = document.getElementById('day-' + dateStr);
+  if (selected) { selected.style.display = 'block'; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+}
+function showCalendar() {
+  document.getElementById('calendarView').style.display = 'block';
+  document.getElementById('detailView').style.display = 'none';
+  document.getElementById('detailView').classList.remove('active');
+  document.getElementById('backBtn').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
